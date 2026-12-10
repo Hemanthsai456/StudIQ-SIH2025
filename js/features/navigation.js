@@ -9,7 +9,7 @@ const INFO_PAGES = {
     },
     terms: {
         title: 'Terms of Service',
-        body: 'StudIQ is provided as an educational project under the MIT License for personal development and learning.'
+        body: 'All Rights Reserved — Copyright (c) 2026 Charagundla Hemanth Sai. This project and its source code may not be used, copied, or distributed for personal or commercial purposes without prior written permission.'
     },
     privacy: {
         title: 'Privacy Policy',

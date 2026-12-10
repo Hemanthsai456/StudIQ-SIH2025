@@ -67,4 +67,5 @@ StudIQ-SIH2025/
 
 ## 🔹 License
 
-Licensed under the [MIT License](LICENSE) — Copyright (c) 2026 Charagundla Hemanth Sai. Free to use for personal development and learning without requiring attribution or permission.
+All Rights Reserved — Copyright (c) 2026 **Charagundla Hemanth Sai**.  
+No part of this project or its source code may be used for personal or commercial purposes without prior written permission. See [LICENSE](LICENSE).
