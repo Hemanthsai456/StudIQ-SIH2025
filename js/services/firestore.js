@@ -620,6 +620,84 @@ export async function incrementQuizzesAttempted() {
     return true;
 }
 
+export async function recordQuizOutcome(correctCount, totalCount) {
+    if (isDemoMode()) {
+        const updated = updateDemoUser(u => ({
+            ...u,
+            quizCorrect: (u.quizCorrect || 0) + correctCount,
+            quizTotal: (u.quizTotal || 0) + totalCount
+        }));
+        if (updated) updateDashboard(updated);
+        return;
+    }
+
+    const auth = getFirebaseAuth();
+    const db = getFirebaseDb();
+    const user = auth.currentUser;
+    if (!user) return;
+
+    const appId = getAppId();
+    const userRef = doc(db, `artifacts/${appId}/users`, user.uid);
+    try {
+        await updateDoc(userRef, {
+            quizCorrect: increment(correctCount),
+            quizTotal: increment(totalCount)
+        });
+    } catch {
+        // Ignore non-critical metric update error
+    }
+}
+
+export async function awardGameCompletion(xpDelta, coinsDelta) {
+    if (isDemoMode()) {
+        let leveledUp = false;
+        const updated = updateDemoUser(u => {
+            const next = applyXpGain(u.level, u.xp, xpDelta);
+            leveledUp = next.leveledUp;
+            return {
+                ...u,
+                level: next.level,
+                xp: next.xp,
+                coins: (u.coins || 0) + coinsDelta,
+                gamesPlayed: (u.gamesPlayed || 0) + 1
+            };
+        });
+        if (leveledUp) {
+            showToast("Level Up! You reached a new Royal Rank!", "success");
+            celebrate();
+        }
+        if (updated) updateDashboard(updated);
+        return;
+    }
+
+    const auth = getFirebaseAuth();
+    const db = getFirebaseDb();
+    const user = auth.currentUser;
+    if (!user) return;
+
+    const appId = getAppId();
+    const userRef = doc(db, `artifacts/${appId}/users`, user.uid);
+    try {
+        const snap = await getDoc(userRef);
+        const current = snap.exists() ? snap.data() : { level: 1, xp: 0 };
+        const next = applyXpGain(current.level, current.xp, xpDelta);
+        await updateDoc(userRef, {
+            level: next.level,
+            xp: next.xp,
+            coins: increment(coinsDelta),
+            gamesPlayed: increment(1),
+            lastActive: new Date()
+        });
+        if (next.leveledUp) {
+            showToast("Level Up! You reached a new Royal Rank!", "success");
+            celebrate();
+        }
+        fetchUserData(user);
+    } catch {
+        showToast("Could not save game rewards.", "error");
+    }
+}
+
 export async function getQuizQuestionsFromFirestore() {
     if (isDemoMode()) {
         return getDemoQuestions();

@@ -6,6 +6,7 @@ import { populateSelectors, setupTimetableListeners } from './features/timetable
 import { setupQuizListeners } from './features/quiz.js';
 import { setupModalListeners } from './features/modals.js';
 import { setupNavigationListeners } from './features/navigation.js';
+import { setupArcadeListeners } from './features/arcade.js';
 
 function initializeApp() {
     initFirebase();
@@ -20,6 +21,7 @@ function initializeApp() {
     setupAuthFormListeners();
     setupTimetableListeners(recordWatchedClass);
     setupQuizListeners();
+    setupArcadeListeners();
     setupModalListeners();
 
     const startLearningBtn = document.getElementById('start-learning');

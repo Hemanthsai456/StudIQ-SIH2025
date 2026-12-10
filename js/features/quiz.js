@@ -3,7 +3,8 @@ import { showToast } from '../ui/helpers.js';
 import {
     incrementQuizzesAttempted,
     getQuizQuestionsFromFirestore,
-    awardQuizPoints
+    awardQuizPoints,
+    recordQuizOutcome
 } from '../services/firestore.js';
 
 let currentQuizQuestions = [];
@@ -149,6 +150,7 @@ async function handleAnswer(event) {
             document.getElementById('correct-score').textContent = correctAnswers;
             document.getElementById('wrong-score').textContent = wrongAnswers;
             renderQuizReview();
+            recordQuizOutcome(correctAnswers, currentQuizQuestions.length);
 
             quizQuestionArea.style.display = 'none';
             quizSummaryArea.style.display = 'block';

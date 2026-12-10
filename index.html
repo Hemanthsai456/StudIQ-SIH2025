@@ -233,10 +233,43 @@
                             <div class="coins" id="dashboard-coins">0 <i class="fas fa-coins"></i> Royal Coins</div>
                         </div>
                     </div>
-                    <button class="btn" id="play-game-btn">Play a Game</button>
+                    <button class="btn" id="play-game-btn">Quick Quiz</button>
                 </div>
 
                 <div class="dashboard-grid">
+                    <div class="dashboard-card arcade-card" style="grid-column: 1 / -1;">
+                        <h3>Royal Learning Arcade</h3>
+                        <p style="color: var(--text-muted); margin-bottom: 0.75rem;">
+                            Play interactive games to master your teacher-assigned topics and earn XP &amp; Royal Coins!
+                        </p>
+                        <div class="assigned-topics-bar" id="student-assigned-topics"></div>
+                        <div class="arcade-grid">
+                            <div class="arcade-game-tile">
+                                <i class="fas fa-crown"></i>
+                                <h4>Royal Quiz Challenge</h4>
+                                <p>Test your knowledge across subjects with instant answer review.</p>
+                                <button type="button" class="btn btn-sm" onclick="document.getElementById('play-game-btn').click()">Play Quiz</button>
+                            </div>
+                            <div class="arcade-game-tile">
+                                <i class="fas fa-puzzle-piece"></i>
+                                <h4>Topic Match Blitz</h4>
+                                <p>Pair syllabus terms with their correct definitions.</p>
+                                <button type="button" class="btn btn-sm" data-game="match">Play Match</button>
+                            </div>
+                            <div class="arcade-game-tile">
+                                <i class="fas fa-spell-check"></i>
+                                <h4>Word Scramble Quest</h4>
+                                <p>Unscramble key STEM &amp; curriculum vocabulary using hints.</p>
+                                <button type="button" class="btn btn-sm" data-game="scramble">Play Scramble</button>
+                            </div>
+                            <div class="arcade-game-tile">
+                                <i class="fas fa-bolt"></i>
+                                <h4>Speed True/False Duel</h4>
+                                <p>Beat the 15-second clock in a rapid-fire fact check duel.</p>
+                                <button type="button" class="btn btn-sm" data-game="truefalse">Play Duel</button>
+                            </div>
+                        </div>
+                    </div>
                     <div class="dashboard-card" style="grid-column: 1 / -1;">
                         <h3>Weekly Timetable</h3>
                         <div class="timetable-controls">
@@ -613,6 +646,14 @@
                 <button class="btn" id="confirm-yes-btn">Yes</button>
                 <button class="btn" id="confirm-no-btn" style="background: var(--royal-red);">No</button>
             </div>
+        </div>
+    </div>
+
+    <div id="arcade-modal" class="modal">
+        <div class="modal-content" style="max-width: 720px;">
+            <span class="close-btn">&times;</span>
+            <h2 id="arcade-modal-title">Learning Arcade</h2>
+            <div id="arcade-modal-body"></div>
         </div>
     </div>
 

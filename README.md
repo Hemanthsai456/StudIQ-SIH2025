@@ -28,12 +28,14 @@ StudIQ-SIH2025/
     ├── config/
     │   └── firebase.js               # Reads window.__ENV__ and initializes Firebase when configured
     ├── data/
+    │   ├── arcadeData.js             # Topic-mapped educational game banks
     │   └── mockData.js               # Class schedules, grade syllabi & default quiz questions
     ├── services/
     │   ├── auth.js                   # Firebase auth + Demo Mode fallback
     │   ├── demoStore.js              # Ephemeral sessionStorage store for Demo Mode
     │   └── firestore.js              # Firestore CRUD + Demo Mode persistence
     ├── features/
+    │   ├── arcade.js                 # Topic Match Blitz, Word Scramble Quest & Speed True/False Duel
     │   ├── navigation.js             # Role-aware navbar, hash routing, smooth scroll & info modals
     │   ├── quiz.js                   # Interactive quiz game & XSS-safe review summary
     │   ├── timetable.js              # Student/teacher timetable rendering & URL-validated uploads
@@ -52,7 +54,11 @@ StudIQ-SIH2025/
 - **Dynamic Missions, Badges & Progress:** Real-time Daily Missions, unlockable Badges, and per-subject progress bars.
 - **Grade-Filtered Timetable & YouTube Classes:** Watch curated Grade 1–12 YouTube lessons to earn XP and Coins.
 - **Interactive Syllabus:** View Grade 1–12 topics per subject with teacher-assigned topics highlighted.
-- **Royal Quiz Challenge:** Dynamic quizzes with answer review and XP/Coin rewards.
+- **Royal Learning Arcade (4 Educational Games):**
+  - **Royal Quiz Challenge** — Dynamic quizzes with instant answer review and accuracy tracking.
+  - **Topic Match Blitz** — Pair syllabus & teacher-assigned concepts with their definitions.
+  - **Word Scramble Quest** — Unscramble STEM & curriculum vocabulary using topic hints.
+  - **Speed True/False Duel** — Rapid-fire 15-second-per-round fact check duel.
 
 ### Teacher Experience
 - **Live Overview Stats:** Total Students, Average Level, Scheduled Classes, and Quiz Questions.
