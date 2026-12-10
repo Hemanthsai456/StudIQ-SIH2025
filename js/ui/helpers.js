@@ -5,6 +5,18 @@ export function getIsLoginMode() {
     return isLoginMode;
 }
 
+export function sanitizeUrl(rawUrl) {
+    try {
+        const parsed = new URL(rawUrl, window.location.origin);
+        if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+            return parsed.href;
+        }
+    } catch {
+        // Invalid URL
+    }
+    return null;
+}
+
 export function setAuthMode(isLogin) {
     isLoginMode = isLogin;
     const loginToggle = document.getElementById('login-toggle');
@@ -40,6 +52,7 @@ export function formatAuthError(errorCode) {
     switch (errorCode) {
         case 'auth/user-not-found':
         case 'auth/wrong-password':
+        case 'auth/invalid-credential':
             return 'Invalid email or password. Please try again.';
         case 'auth/email-already-in-use':
             return 'This email is already registered. Please login.';
@@ -48,9 +61,9 @@ export function formatAuthError(errorCode) {
         case 'auth/invalid-email':
             return 'Please enter a valid email address.';
         case 'auth/api-key-not-valid':
-            return 'The API Key is not valid. Please check your Firebase configuration.';
+            return 'Firebase API key is missing or expired. Use Demo Mode or update .env.';
         default:
-            return 'An unexpected error occurred. Please try again.';
+            return 'Authentication failed. Please try again or use Demo Mode.';
     }
 }
 
@@ -67,7 +80,14 @@ export function showToast(message, type = 'info') {
         error: 'fa-triangle-exclamation'
     };
 
-    toast.innerHTML = `<i class="fas ${icons[type] || icons.info}"></i> <p>${message}</p>`;
+    const icon = document.createElement('i');
+    icon.className = `fas ${icons[type] || icons.info}`;
+
+    const text = document.createElement('p');
+    text.textContent = String(message);
+
+    toast.appendChild(icon);
+    toast.appendChild(text);
     toastContainer.appendChild(toast);
 
     setTimeout(() => {

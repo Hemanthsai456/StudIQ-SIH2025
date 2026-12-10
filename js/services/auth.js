@@ -5,8 +5,10 @@ import {
     signOut,
     signInWithCustomToken
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import { getFirebaseAuth } from '../config/firebase.js';
-import { setupUserDocument, fetchUserData } from './firestore.js';
+import { getFirebaseAuth, isFirebaseConfigured } from '../config/firebase.js';
+import { setupUserDocument, fetchUserData, renderRoleView } from './firestore.js';
+import { startDemoSession, getDemoUser, clearDemoSession, isDemoMode } from './demoStore.js';
+import { updateNavForAuth } from '../features/navigation.js';
 import {
     showToast,
     celebrate,
@@ -16,63 +18,110 @@ import {
     getIsLoginMode
 } from '../ui/helpers.js';
 
-export function setupAuthListener() {
-    const auth = getFirebaseAuth();
+function showAuthenticatedShell() {
     const loginSection = document.getElementById('login-section');
     const mainContent = document.getElementById('main-content');
-    const logoutBtn = document.getElementById('logout-btn');
+    loginSection.style.display = 'none';
+    mainContent.style.display = 'block';
+}
 
+function showLoginShell() {
+    const loginSection = document.getElementById('login-section');
+    const mainContent = document.getElementById('main-content');
+    const studentDashboard = document.getElementById('dashboard');
+    const teacherDashboard = document.getElementById('teacher-dashboard');
+
+    loginSection.style.display = 'flex';
+    mainContent.style.display = 'none';
+    if (studentDashboard) studentDashboard.style.display = 'none';
+    if (teacherDashboard) teacherDashboard.style.display = 'none';
+    updateNavForAuth(null);
+}
+
+function enterDemoMode(role, username = '') {
+    const demoUser = startDemoSession(role, username);
+    showAuthenticatedShell();
+    renderRoleView(demoUser);
+    showToast(`Entered Demo Mode as ${demoUser.username} (${role}).`, "info");
+    celebrate();
+}
+
+export function setupAuthListener() {
+    const authNotice = document.getElementById('firebase-status-notice');
+
+    if (!isFirebaseConfigured()) {
+        if (authNotice) authNotice.style.display = 'block';
+        const existingDemo = getDemoUser();
+        if (existingDemo) {
+            showAuthenticatedShell();
+            renderRoleView(existingDemo);
+        } else {
+            showLoginShell();
+        }
+        return;
+    }
+
+    const auth = getFirebaseAuth();
     onAuthStateChanged(auth, user => {
-        const studentDashboard = document.getElementById('dashboard');
-        const teacherDashboard = document.getElementById('teacher-dashboard');
-
         if (user) {
             fetchUserData(user);
-            loginSection.style.display = 'none';
-            mainContent.style.display = 'block';
-            logoutBtn.style.display = 'block';
+            showAuthenticatedShell();
+        } else if (isDemoMode()) {
+            const demoUser = getDemoUser();
+            showAuthenticatedShell();
+            renderRoleView(demoUser);
         } else {
-            loginSection.style.display = 'flex';
-            mainContent.style.display = 'none';
-            logoutBtn.style.display = 'none';
-            if (studentDashboard) studentDashboard.style.display = 'none';
-            if (teacherDashboard) teacherDashboard.style.display = 'none';
+            showLoginShell();
         }
     });
 }
 
 export async function initialAuth() {
+    if (!isFirebaseConfigured()) return;
     const auth = getFirebaseAuth();
     try {
         if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
             await signInWithCustomToken(auth, __initial_auth_token);
         }
-    } catch (error) {
-        console.error("Error signing in with custom token:", error);
+    } catch {
         showToast("Session authentication failed.", "error");
     }
 }
 
 export async function handleLogout() {
+    if (isDemoMode()) {
+        clearDemoSession();
+        showLoginShell();
+        showToast("Exited Demo Mode.", "info");
+        return;
+    }
+
     const auth = getFirebaseAuth();
     try {
         await signOut(auth);
         showToast("You have been logged out.", "info");
-    } catch (error) {
-        console.error("Logout Error:", error);
+    } catch {
         showToast("Failed to log out.", "error");
     }
 }
 
 export function setupAuthFormListeners() {
-    const auth = getFirebaseAuth();
     const authForm = document.getElementById('auth-form');
     const logoutBtn = document.getElementById('logout-btn');
     const loginToggle = document.getElementById('login-toggle');
     const signupToggle = document.getElementById('signup-toggle');
+    const demoStudentBtn = document.getElementById('demo-student-btn');
+    const demoTeacherBtn = document.getElementById('demo-teacher-btn');
 
     if (loginToggle) loginToggle.addEventListener('click', () => setAuthMode(true));
     if (signupToggle) signupToggle.addEventListener('click', () => setAuthMode(false));
+
+    if (demoStudentBtn) {
+        demoStudentBtn.addEventListener('click', () => enterDemoMode('student'));
+    }
+    if (demoTeacherBtn) {
+        demoTeacherBtn.addEventListener('click', () => enterDemoMode('teacher'));
+    }
 
     document.querySelectorAll('.user-type').forEach(type => {
         type.addEventListener('click', () => {
@@ -85,11 +134,18 @@ export function setupAuthFormListeners() {
         authForm.addEventListener('submit', async (e) => {
             e.preventDefault();
 
-            const email = document.getElementById('email').value;
+            const email = document.getElementById('email').value.trim();
             const password = document.getElementById('password').value;
-            const username = document.getElementById('username').value;
+            const username = document.getElementById('username').value.trim();
             const role = document.querySelector('.user-type.active').dataset.type;
 
+            if (!isFirebaseConfigured()) {
+                const fallbackName = username || email.split('@')[0];
+                enterDemoMode(role, fallbackName);
+                return;
+            }
+
+            const auth = getFirebaseAuth();
             setLoading(true);
 
             try {
@@ -109,7 +165,6 @@ export function setupAuthFormListeners() {
                     celebrate();
                 }
             } catch (error) {
-                console.error("Firebase Auth Error:", error);
                 showToast(formatAuthError(error.code), "error");
             } finally {
                 setLoading(false);

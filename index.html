@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
     <title>StudIQ - Royal Gamified Learning Platform</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="css/base.css">
@@ -68,10 +69,16 @@
                 <i class="fas fa-crown"></i>
                 <span class="rainbow-text">StudIQ</span>
             </div>
-            <div class="nav-links">
-                <a href="#features">Features</a>
-                <a href="#subjects">Subjects</a>
-                <a href="#dashboard">Dashboard</a>
+            <button type="button" class="nav-toggle-btn" id="nav-toggle-btn" aria-label="Toggle navigation" style="display: none;">
+                <i class="fas fa-bars"></i>
+            </button>
+            <div class="nav-links" id="nav-links">
+                <a href="#features" data-nav-role="student" style="display: none;">Features</a>
+                <a href="#subjects" data-nav-role="student" style="display: none;">Subjects</a>
+                <a href="#dashboard" data-nav-role="student" style="display: none;">Dashboard</a>
+                <a href="#teacher-classes" data-nav-role="teacher" style="display: none;">Schedule</a>
+                <a href="#teacher-roster" data-nav-role="teacher" style="display: none;">Roster</a>
+                <a href="#teacher-quizzes" data-nav-role="teacher" style="display: none;">Quizzes</a>
                 <a href="#" id="logout-btn" style="display: none;">Logout</a>
             </div>
         </nav>
@@ -118,6 +125,16 @@
                     <div class="loader" style="display: none;"></div>
                 </button>
             </form>
+
+            <div class="demo-access">
+                <p id="firebase-status-notice" class="demo-notice" style="display: none;">
+                    Firebase API keys are not configured or expired. Use Demo Mode to explore offline.
+                </p>
+                <div class="demo-buttons">
+                    <button type="button" class="btn-demo" id="demo-student-btn">Demo Student</button>
+                    <button type="button" class="btn-demo" id="demo-teacher-btn">Demo Teacher</button>
+                </div>
+            </div>
         </div>
     </section>
 
@@ -322,7 +339,7 @@
                     <p>Here's the current state of your Royal Kingdom.</p>
                 </div>
                 <div class="teacher-dashboard-grid">
-                    <div class="dashboard-card classes-card">
+                    <div class="dashboard-card classes-card" id="teacher-classes">
                         <h3>Class Schedule</h3>
                         <div class="timetable-controls">
                             <h4>Weekly Timetable</h4>
@@ -332,7 +349,7 @@
                         <div class="timetable-grid" id="teacher-timetable">
                         </div>
                     </div>
-                    <div class="dashboard-card roster-card">
+                    <div class="dashboard-card roster-card" id="teacher-roster">
                         <h3>Student Roster</h3>
                         <div class="input-group" style="margin-bottom: 1rem;">
                             <input type="search" id="student-search-bar" placeholder="Search for a student...">
@@ -353,7 +370,7 @@
                             </table>
                         </div>
                     </div>
-                    <div class="dashboard-card quiz-card">
+                    <div class="dashboard-card quiz-card" id="teacher-quizzes">
                         <h3>Quiz Kingdom</h3>
                         <p>Create and manage quizzes to challenge your students.</p>
                         <button class="btn" id="add-question-btn" style="width: 100%; margin-top: 1rem;"><i
@@ -388,14 +405,14 @@
                     <h3>Quick Links</h3>
                     <a href="#features">Features</a>
                     <a href="#subjects">Subjects</a>
-                    <a href="#">About Us</a>
-                    <a href="#">Contact</a>
+                    <a href="#" data-info-modal="about">About Us</a>
+                    <a href="#" data-info-modal="contact">Contact</a>
                 </div>
                 <div class="footer-section">
                     <h3>Legal</h3>
-                    <a href="#">Terms of Service</a>
-                    <a href="#">Privacy Policy</a>
-                    <a href="#">Cookie Policy</a>
+                    <a href="#" data-info-modal="terms">Terms of Service</a>
+                    <a href="#" data-info-modal="privacy">Privacy Policy</a>
+                    <a href="#" data-info-modal="cookies">Cookie Policy</a>
                 </div>
             </div>
             <div class="footer-bottom">
@@ -577,6 +594,15 @@
         </div>
     </div>
 
+    <div id="info-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn">&times;</span>
+            <h2 id="info-modal-title">Info</h2>
+            <p id="info-modal-body"></p>
+        </div>
+    </div>
+
+    <script src="js/config/env.local.js"></script>
     <script type="module" src="js/main.js"></script>
 </body>
 

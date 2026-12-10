@@ -5,12 +5,14 @@ import { awardLearningPoints, recordWatchedClass } from './services/firestore.js
 import { populateSelectors, setupTimetableListeners } from './features/timetable.js';
 import { setupQuizListeners } from './features/quiz.js';
 import { setupModalListeners } from './features/modals.js';
+import { setupNavigationListeners } from './features/navigation.js';
 
 function initializeApp() {
     initFirebase();
     createParticles();
     setAuthMode(true);
 
+    setupNavigationListeners();
     setupAuthListener();
     initialAuth();
     populateSelectors();

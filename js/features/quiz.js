@@ -24,8 +24,8 @@ async function startQuiz() {
     try {
         const firestoreQuestions = await getQuizQuestionsFromFirestore();
         allQuestions = allQuestions.concat(firestoreQuestions);
-    } catch (error) {
-        console.error("Could not fetch Firestore questions, using default questions only.", error);
+    } catch {
+        // Fallback to default questions when offline/unavailable
     }
 
     if (allQuestions.length === 0) {
@@ -68,6 +68,48 @@ function loadQuestion(index) {
     });
 }
 
+function renderQuizReview() {
+    const reviewArea = document.getElementById('quiz-review-area');
+    reviewArea.innerHTML = '';
+
+    const heading = document.createElement('h3');
+    heading.textContent = 'Review Your Answers:';
+    reviewArea.appendChild(heading);
+
+    userAnswers.forEach(ans => {
+        const wrapper = document.createElement('div');
+        wrapper.style.cssText = 'margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid var(--royal-purple);';
+
+        const qP = document.createElement('p');
+        const qStrong = document.createElement('strong');
+        qStrong.textContent = 'Q: ';
+        qP.appendChild(qStrong);
+        qP.appendChild(document.createTextNode(ans.question));
+        wrapper.appendChild(qP);
+
+        const aP = document.createElement('p');
+        const aStrong = document.createElement('strong');
+        aStrong.textContent = 'Your Answer: ';
+        const aSpan = document.createElement('span');
+        aSpan.style.color = ans.isCorrect ? 'var(--royal-green)' : 'var(--royal-red)';
+        aSpan.textContent = `${ans.selected} ${ans.isCorrect ? '✔' : '✖'}`;
+        aP.appendChild(aStrong);
+        aP.appendChild(aSpan);
+        wrapper.appendChild(aP);
+
+        if (!ans.isCorrect) {
+            const cP = document.createElement('p');
+            const cStrong = document.createElement('strong');
+            cStrong.textContent = 'Correct Answer: ';
+            cP.appendChild(cStrong);
+            cP.appendChild(document.createTextNode(ans.correct));
+            wrapper.appendChild(cP);
+        }
+
+        reviewArea.appendChild(wrapper);
+    });
+}
+
 async function handleAnswer(event) {
     const quizModal = document.getElementById('quiz-modal');
     const quizQuestionArea = document.getElementById('quiz-question-area');
@@ -82,7 +124,7 @@ async function handleAnswer(event) {
     userAnswers.push({
         question: currentQuestion.question,
         selected: selectedAnswerText,
-        correct: currentQuestion.options.find(opt => opt.id === currentQuestion.correctAnswer).text,
+        correct: currentQuestion.options.find(opt => opt.id === currentQuestion.correctAnswer)?.text || '',
         isCorrect
     });
 
@@ -106,18 +148,7 @@ async function handleAnswer(event) {
         } else {
             document.getElementById('correct-score').textContent = correctAnswers;
             document.getElementById('wrong-score').textContent = wrongAnswers;
-
-            const reviewArea = document.getElementById('quiz-review-area');
-            reviewArea.innerHTML = '<h3>Review Your Answers:</h3>';
-            userAnswers.forEach(ans => {
-                reviewArea.innerHTML += `
-                    <div style="margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid var(--royal-purple);">
-                        <p><strong>Q:</strong> ${ans.question}</p>
-                        <p><strong>Your Answer:</strong> <span style="color: ${ans.isCorrect ? 'var(--royal-green)' : 'var(--royal-red)'};">${ans.selected} ${ans.isCorrect ? '✔' : '✖'}</span></p>
-                        ${!ans.isCorrect ? `<p><strong>Correct Answer:</strong> ${ans.correct}</p>` : ''}
-                    </div>
-                `;
-            });
+            renderQuizReview();
 
             quizQuestionArea.style.display = 'none';
             quizSummaryArea.style.display = 'block';

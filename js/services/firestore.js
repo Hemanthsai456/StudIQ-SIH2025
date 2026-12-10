@@ -14,9 +14,41 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 import { signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 import { getFirebaseAuth, getFirebaseDb, getAppId } from '../config/firebase.js';
-import { showToast } from '../ui/helpers.js';
+import { showToast, sanitizeUrl } from '../ui/helpers.js';
 import { updateDashboard, showStudentPreview, updateTeacherDashboardStats } from '../ui/dashboard.js';
 import { renderTeacherTimetable } from '../features/timetable.js';
+import { updateNavForAuth } from '../features/navigation.js';
+import {
+    isDemoMode,
+    getDemoUser,
+    updateDemoUser,
+    getDemoStudents,
+    getDemoQuestions,
+    addDemoQuestion,
+    deleteDemoQuestion
+} from './demoStore.js';
+
+export function renderRoleView(userData) {
+    const studentView = document.getElementById('student-view');
+    const teacherView = document.getElementById('teacher-view');
+
+    updateNavForAuth(userData.role);
+
+    if (userData.role === 'teacher') {
+        studentView.style.display = 'none';
+        teacherView.style.display = 'block';
+        document.getElementById('teacher-dashboard').style.display = 'block';
+        document.getElementById('teacher-welcome').innerText = `Welcome back, Professor ${userData.username}!`;
+        fetchAndDisplayStudents();
+        fetchAndDisplayQuestions();
+        renderTeacherTimetable();
+    } else {
+        teacherView.style.display = 'none';
+        studentView.style.display = 'block';
+        document.getElementById('dashboard').style.display = 'block';
+        updateDashboard(userData);
+    }
+}
 
 export async function setupUserDocument(user, username, role) {
     const db = getFirebaseDb();
@@ -41,51 +73,43 @@ export async function setupUserDocument(user, username, role) {
 }
 
 export async function fetchUserData(user) {
+    if (isDemoMode()) {
+        const demoUser = getDemoUser();
+        if (demoUser) renderRoleView(demoUser);
+        return;
+    }
+
     const db = getFirebaseDb();
     const auth = getFirebaseAuth();
     const appId = getAppId();
     const userRef = doc(db, `artifacts/${appId}/users`, user.uid);
     const docSnap = await getDoc(userRef);
 
-    const studentView = document.getElementById('student-view');
-    const teacherView = document.getElementById('teacher-view');
-
     if (docSnap.exists()) {
-        const userData = docSnap.data();
-        if (userData.role === 'teacher') {
-            studentView.style.display = 'none';
-            teacherView.style.display = 'block';
-            document.getElementById('teacher-dashboard').style.display = 'block';
-            document.getElementById('teacher-welcome').innerText = `Welcome back, Professor ${userData.username}!`;
-            fetchAndDisplayStudents();
-            fetchAndDisplayQuestions();
-            renderTeacherTimetable();
-        } else {
-            teacherView.style.display = 'none';
-            studentView.style.display = 'block';
-            document.getElementById('dashboard').style.display = 'block';
-            updateDashboard(userData);
-        }
+        renderRoleView(docSnap.data());
     } else {
-        console.log("No such document! Might be a new user in an inconsistent state.");
         showToast("User data not found. Logging out.", "error");
         await signOut(auth);
     }
 }
 
 export async function fetchAndDisplayStudents() {
-    const db = getFirebaseDb();
-    const appId = getAppId();
-    const usersRef = collection(db, `artifacts/${appId}/users`);
-    const q = query(usersRef, where("role", "==", "student"));
-    const querySnapshot = await getDocs(q);
     const teacherRosterBody = document.getElementById('teacher-roster-body');
     teacherRosterBody.innerHTML = '';
 
-    const students = [];
-    querySnapshot.forEach((docSnap) => {
-        students.push(docSnap.data());
-    });
+    let students = [];
+    if (isDemoMode()) {
+        students = getDemoStudents();
+    } else {
+        const db = getFirebaseDb();
+        const appId = getAppId();
+        const usersRef = collection(db, `artifacts/${appId}/users`);
+        const q = query(usersRef, where("role", "==", "student"));
+        const querySnapshot = await getDocs(q);
+        querySnapshot.forEach((docSnap) => {
+            students.push(docSnap.data());
+        });
+    }
 
     updateTeacherDashboardStats(students);
 
@@ -99,62 +123,89 @@ export async function fetchAndDisplayStudents() {
             ? new Date(student.lastActive.seconds * 1000).toLocaleDateString()
             : 'Never';
         const row = document.createElement('tr');
-        row.innerHTML = `
-            <td>${student.username}</td>
-            <td>${student.level}</td>
-            <td>${student.xp}</td>
-            <td>${student.coins}</td>
-            <td>${lastActive}</td>
-        `;
+
+        const cells = [
+            student.username || 'Student',
+            String(student.level ?? 1),
+            String(student.xp ?? 0),
+            String(student.coins ?? 0),
+            lastActive
+        ];
+        cells.forEach(val => {
+            const td = document.createElement('td');
+            td.textContent = val;
+            row.appendChild(td);
+        });
+
         row.addEventListener('click', () => showStudentPreview(student));
         teacherRosterBody.appendChild(row);
     });
 }
 
-export async function fetchAndDisplayQuestions(onDeleteClick = null) {
-    const db = getFirebaseDb();
-    const appId = getAppId();
-    const questionsRef = collection(db, `artifacts/${appId}/quizzes`);
-    const querySnapshot = await getDocs(questionsRef);
+export async function fetchAndDisplayQuestions() {
     const questionListBody = document.getElementById('question-list-body');
     questionListBody.innerHTML = '';
 
-    if (querySnapshot.empty) {
+    const questions = [];
+    if (isDemoMode()) {
+        questions.push(...getDemoQuestions());
+    } else {
+        const db = getFirebaseDb();
+        const appId = getAppId();
+        const questionsRef = collection(db, `artifacts/${appId}/quizzes`);
+        const querySnapshot = await getDocs(questionsRef);
+        querySnapshot.forEach((docSnap) => {
+            questions.push({ id: docSnap.id, ...docSnap.data() });
+        });
+    }
+
+    if (questions.length === 0) {
         questionListBody.innerHTML = '<tr><td colspan="3">No questions added yet. Create one!</td></tr>';
         return;
     }
 
-    querySnapshot.forEach((docSnap) => {
-        const question = docSnap.data();
+    questions.forEach((question) => {
         const row = document.createElement('tr');
-        row.innerHTML = `
-            <td>${question.subject}</td>
-            <td>${question.question.substring(0, 30)}...</td>
-            <td>
-                <button class="btn delete-question-btn" data-question-id="${docSnap.id}" style="padding: 5px 10px; font-size: 0.8rem; background: var(--royal-red);">
-                    <i class="fas fa-trash"></i>
-                </button>
-            </td>
-        `;
-        const deleteBtn = row.querySelector('.delete-question-btn');
-        deleteBtn.addEventListener('click', () => {
-            if (onDeleteClick) {
-                onDeleteClick(docSnap.id);
-            } else {
-                confirmDeleteQuestion(docSnap.id);
-            }
-        });
+
+        const subjectTd = document.createElement('td');
+        subjectTd.textContent = question.subject || 'General';
+
+        const questionTd = document.createElement('td');
+        const qText = question.question || '';
+        questionTd.textContent = qText.length > 30 ? `${qText.substring(0, 30)}...` : qText;
+
+        const actionTd = document.createElement('td');
+        const deleteBtn = document.createElement('button');
+        deleteBtn.className = 'btn delete-question-btn';
+        deleteBtn.style.cssText = 'padding: 5px 10px; font-size: 0.8rem; background: var(--royal-red);';
+        deleteBtn.innerHTML = '<i class="fas fa-trash"></i>';
+        deleteBtn.addEventListener('click', () => confirmDeleteQuestion(question.id));
+        actionTd.appendChild(deleteBtn);
+
+        row.appendChild(subjectTd);
+        row.appendChild(questionTd);
+        row.appendChild(actionTd);
         questionListBody.appendChild(row);
     });
 }
 
 export async function addNewQuestion(questionData) {
+    const addQuestionModal = document.getElementById('add-question-modal');
+    const addQuestionForm = document.getElementById('add-question-form');
+
+    if (isDemoMode()) {
+        addDemoQuestion(questionData);
+        showToast("Question added (Demo Mode)!", "success");
+        fetchAndDisplayQuestions();
+        addQuestionModal.style.display = 'none';
+        addQuestionForm.reset();
+        return;
+    }
+
     const db = getFirebaseDb();
     const auth = getFirebaseAuth();
     const appId = getAppId();
     const questionsRef = collection(db, `artifacts/${appId}/quizzes`);
-    const addQuestionModal = document.getElementById('add-question-modal');
-    const addQuestionForm = document.getElementById('add-question-form');
 
     try {
         await addDoc(questionsRef, {
@@ -166,8 +217,7 @@ export async function addNewQuestion(questionData) {
         fetchAndDisplayQuestions();
         addQuestionModal.style.display = 'none';
         addQuestionForm.reset();
-    } catch (error) {
-        console.error("Error adding question: ", error);
+    } catch {
         showToast("Failed to add question.", "error");
     }
 }
@@ -180,6 +230,15 @@ export function confirmDeleteQuestion(questionId) {
     const noBtn = document.getElementById('confirm-no-btn');
 
     const handleYes = async () => {
+        if (isDemoMode()) {
+            deleteDemoQuestion(questionId);
+            showToast("Question deleted (Demo Mode)!", "success");
+            fetchAndDisplayQuestions();
+            confirmModal.style.display = 'none';
+            cleanup();
+            return;
+        }
+
         const db = getFirebaseDb();
         const appId = getAppId();
         const questionRef = doc(db, `artifacts/${appId}/quizzes`, questionId);
@@ -187,8 +246,7 @@ export function confirmDeleteQuestion(questionId) {
             await deleteDoc(questionRef);
             showToast("Question deleted successfully!", "success");
             fetchAndDisplayQuestions();
-        } catch (error) {
-            console.error("Error deleting question: ", error);
+        } catch {
             showToast("Failed to delete question.", "error");
         }
         confirmModal.style.display = 'none';
@@ -210,6 +268,17 @@ export function confirmDeleteQuestion(questionId) {
 }
 
 export async function awardLearningPoints() {
+    if (isDemoMode()) {
+        const updated = updateDemoUser(u => ({
+            ...u,
+            xp: (u.xp || 0) + 10,
+            coins: (u.coins || 0) + 5
+        }));
+        showToast("+10 XP and +5 Coins!", "success");
+        if (updated) updateDashboard(updated);
+        return;
+    }
+
     const auth = getFirebaseAuth();
     const db = getFirebaseDb();
     const user = auth.currentUser;
@@ -225,21 +294,39 @@ export async function awardLearningPoints() {
         });
         showToast("+10 XP and +5 Coins!", "success");
         fetchUserData(user);
-    } catch (error) {
-        console.error("Error updating XP/Coins: ", error);
+    } catch {
         showToast("Could not update progress.", "error");
     }
 }
 
 export async function recordWatchedClass(e) {
     e.preventDefault();
+    const classId = e.currentTarget.dataset.classId;
+    const safeUrl = sanitizeUrl(e.currentTarget.dataset.url);
+
+    if (isDemoMode()) {
+        const user = getDemoUser();
+        if (user.watchedClassIds && user.watchedClassIds.includes(classId)) {
+            showToast("You've already earned credit for this class!", 'info');
+        } else {
+            const updated = updateDemoUser(u => ({
+                ...u,
+                classesWatched: (u.classesWatched || 0) + 1,
+                xp: (u.xp || 0) + 15,
+                coins: (u.coins || 0) + 10,
+                watchedClassIds: [...(u.watchedClassIds || []), classId]
+            }));
+            showToast("Great job watching a class! +15XP & +10 Coins!", "success");
+            if (updated) updateDashboard(updated);
+        }
+        if (safeUrl) window.open(safeUrl, '_blank', 'noopener,noreferrer');
+        return;
+    }
+
     const auth = getFirebaseAuth();
     const db = getFirebaseDb();
     const user = auth.currentUser;
     if (!user) return;
-
-    const classId = e.currentTarget.dataset.classId;
-    const url = e.currentTarget.dataset.url;
 
     const appId = getAppId();
     const userRef = doc(db, `artifacts/${appId}/users`, user.uid);
@@ -260,10 +347,18 @@ export async function recordWatchedClass(e) {
             fetchUserData(user);
         }
     }
-    window.open(url, '_blank');
+    if (safeUrl) window.open(safeUrl, '_blank', 'noopener,noreferrer');
 }
 
 export async function incrementQuizzesAttempted() {
+    if (isDemoMode()) {
+        updateDemoUser(u => ({
+            ...u,
+            quizzesAttempted: (u.quizzesAttempted || 0) + 1
+        }));
+        return true;
+    }
+
     const auth = getFirebaseAuth();
     const db = getFirebaseDb();
     const user = auth.currentUser;
@@ -276,6 +371,10 @@ export async function incrementQuizzesAttempted() {
 }
 
 export async function getQuizQuestionsFromFirestore() {
+    if (isDemoMode()) {
+        return getDemoQuestions();
+    }
+
     const db = getFirebaseDb();
     const appId = getAppId();
     const questionsRef = collection(db, `artifacts/${appId}/quizzes`);
@@ -298,6 +397,16 @@ export async function getQuizQuestionsFromFirestore() {
 }
 
 export async function awardQuizPoints(xpDelta, coinsDelta) {
+    if (isDemoMode()) {
+        const updated = updateDemoUser(u => ({
+            ...u,
+            xp: (u.xp || 0) + xpDelta,
+            coins: (u.coins || 0) + coinsDelta
+        }));
+        if (updated) updateDashboard(updated);
+        return;
+    }
+
     const auth = getFirebaseAuth();
     const db = getFirebaseDb();
     const user = auth.currentUser;
@@ -312,8 +421,7 @@ export async function awardQuizPoints(xpDelta, coinsDelta) {
             lastActive: new Date()
         });
         fetchUserData(user);
-    } catch (error) {
-        console.error("Error updating score:", error);
+    } catch {
         showToast("Could not save your score.", "error");
     }
 }

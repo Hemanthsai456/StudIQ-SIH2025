@@ -1,0 +1,22 @@
+# Environment & secret files (never commit)
+.env
+.env.*
+!.env.example
+js/config/env.local.js
+
+# Dependencies & build outputs
+node_modules/
+dist/
+build/
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*.swo

@@ -1,5 +1,5 @@
 import { classScheduleData, syllabusData } from '../data/mockData.js';
-import { showToast } from '../ui/helpers.js';
+import { showToast, sanitizeUrl } from '../ui/helpers.js';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
 
@@ -26,7 +26,7 @@ export function populateSelectors() {
 
 export function renderStudentTimetable(grade, subject = 'All', onClassWatch = null) {
     const container = document.getElementById('student-timetable');
-    let html = '';
+    container.innerHTML = '';
 
     let filteredClasses = classScheduleData.filter(c => c.grade == grade);
     if (subject !== 'All') {
@@ -34,53 +34,109 @@ export function renderStudentTimetable(grade, subject = 'All', onClassWatch = nu
     }
 
     if (filteredClasses.length === 0 && grade) {
-        container.innerHTML = `<p>No ${subject === 'All' ? '' : subject} classes scheduled for this grade yet. Check back later!</p>`;
+        const p = document.createElement('p');
+        p.textContent = `No ${subject === 'All' ? '' : subject + ' '}classes scheduled for this grade yet. Check back later!`;
+        container.appendChild(p);
         return;
     } else if (!grade) {
-        container.innerHTML = '<p>Please select your grade to see the class schedule.</p>';
+        const p = document.createElement('p');
+        p.textContent = 'Please select your grade to see the class schedule.';
+        container.appendChild(p);
         return;
     }
 
     DAYS.forEach(day => {
-        html += `<div class="timetable-day"><h4>${day}</h4>`;
+        const dayDiv = document.createElement('div');
+        dayDiv.className = 'timetable-day';
+
+        const h4 = document.createElement('h4');
+        h4.textContent = day;
+        dayDiv.appendChild(h4);
+
         const classesForDay = filteredClasses.filter(c => c.day === day);
         if (classesForDay.length > 0) {
             classesForDay.forEach(c => {
-                html += `<div class="timetable-class"><a href="#" data-class-id="${c.id}" data-url="${c.url}"><strong>${c.subject}:</strong><br>${c.title}</a></div>`;
+                const classDiv = document.createElement('div');
+                classDiv.className = 'timetable-class';
+
+                const link = document.createElement('a');
+                link.href = '#';
+                link.dataset.classId = String(c.id);
+                link.dataset.url = sanitizeUrl(c.url) || '';
+
+                const strong = document.createElement('strong');
+                strong.textContent = `${c.subject}:`;
+                link.appendChild(strong);
+                link.appendChild(document.createElement('br'));
+                link.appendChild(document.createTextNode(c.title));
+
+                if (onClassWatch) {
+                    link.addEventListener('click', onClassWatch);
+                }
+
+                classDiv.appendChild(link);
+                dayDiv.appendChild(classDiv);
             });
         } else {
-            html += '<p style="font-size: 0.9rem; color: var(--text-muted);">No classes today.</p>';
+            const p = document.createElement('p');
+            p.style.cssText = 'font-size: 0.9rem; color: var(--text-muted);';
+            p.textContent = 'No classes today.';
+            dayDiv.appendChild(p);
         }
-        html += '</div>';
-    });
-    container.innerHTML = html;
 
-    if (onClassWatch) {
-        container.querySelectorAll('a').forEach(link => {
-            link.addEventListener('click', onClassWatch);
-        });
-    }
+        container.appendChild(dayDiv);
+    });
 }
 
 export function renderTeacherTimetable() {
     const container = document.getElementById('teacher-timetable');
-    let html = '';
+    container.innerHTML = '';
 
     DAYS.forEach(day => {
-        html += `<div class="timetable-day"><h4>${day}</h4>`;
+        const dayDiv = document.createElement('div');
+        dayDiv.className = 'timetable-day';
+
+        const h4 = document.createElement('h4');
+        h4.textContent = day;
+        dayDiv.appendChild(h4);
+
         const classesForDay = classScheduleData
             .filter(c => c.day === day)
             .sort((a, b) => a.grade - b.grade);
+
         if (classesForDay.length > 0) {
             classesForDay.forEach(c => {
-                html += `<div class="timetable-class"><strong>Grade ${c.grade} ${c.subject}:</strong><br><a href="${c.url}" target="_blank">${c.title}</a></div>`;
+                const classDiv = document.createElement('div');
+                classDiv.className = 'timetable-class';
+
+                const strong = document.createElement('strong');
+                strong.textContent = `Grade ${c.grade} ${c.subject}:`;
+                classDiv.appendChild(strong);
+                classDiv.appendChild(document.createElement('br'));
+
+                const safeUrl = sanitizeUrl(c.url);
+                if (safeUrl) {
+                    const link = document.createElement('a');
+                    link.href = safeUrl;
+                    link.target = '_blank';
+                    link.rel = 'noopener noreferrer';
+                    link.textContent = c.title;
+                    classDiv.appendChild(link);
+                } else {
+                    classDiv.appendChild(document.createTextNode(c.title));
+                }
+
+                dayDiv.appendChild(classDiv);
             });
         } else {
-            html += '<p style="font-size: 0.9rem; color: var(--text-muted);">No classes today.</p>';
+            const p = document.createElement('p');
+            p.style.cssText = 'font-size: 0.9rem; color: var(--text-muted);';
+            p.textContent = 'No classes today.';
+            dayDiv.appendChild(p);
         }
-        html += '</div>';
+
+        container.appendChild(dayDiv);
     });
-    container.innerHTML = html;
 }
 
 export function setupTimetableListeners(onClassWatch) {
@@ -106,13 +162,20 @@ export function setupTimetableListeners(onClassWatch) {
     if (uploadClassForm) {
         uploadClassForm.addEventListener('submit', (e) => {
             e.preventDefault();
+            const rawUrl = document.getElementById('class-video-url').value.trim();
+            const safeUrl = sanitizeUrl(rawUrl);
+            if (!safeUrl) {
+                showToast("Please enter a valid http(s) video URL.", "error");
+                return;
+            }
+
             const newClass = {
                 id: classScheduleData.length + 1,
                 grade: document.getElementById('class-grade').value,
                 day: document.getElementById('class-day').value,
                 subject: document.getElementById('class-subject').value,
-                title: document.getElementById('class-title').value,
-                url: document.getElementById('class-video-url').value,
+                title: document.getElementById('class-title').value.trim(),
+                url: safeUrl,
             };
             classScheduleData.push(newClass);
             renderTeacherTimetable();
