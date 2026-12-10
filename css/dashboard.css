@@ -78,10 +78,16 @@
 .xp-fill {
     background: var(--royal-gold);
     height: 100%;
-    width: 75%;
+    width: 0%;
     border-radius: 8px;
     transition: width 0.5s ease-in-out;
     animation: xpPulse 2s infinite alternate;
+}
+
+.xp-label {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    font-weight: 600;
 }
 
 @keyframes xpPulse {
@@ -303,6 +309,18 @@
 .teacher-dashboard-header p {
     font-size: 1.2rem;
     color: var(--text-muted);
+}
+
+.teacher-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1.25rem;
+    margin-bottom: 2rem;
+}
+
+.teacher-stats-grid .stat-card {
+    margin-bottom: 0;
+    border: 1px solid rgba(255, 215, 0, 0.2);
 }
 
 .teacher-dashboard-grid {

@@ -14,8 +14,8 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 import { signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 import { getFirebaseAuth, getFirebaseDb, getAppId } from '../config/firebase.js';
-import { showToast, sanitizeUrl } from '../ui/helpers.js';
-import { updateDashboard, showStudentPreview, updateTeacherDashboardStats } from '../ui/dashboard.js';
+import { showToast, sanitizeUrl, celebrate } from '../ui/helpers.js';
+import { updateDashboard, showStudentPreview, updateTeacherDashboardStats, applyXpGain } from '../ui/dashboard.js';
 import { renderTeacherTimetable } from '../features/timetable.js';
 import { updateNavForAuth } from '../features/navigation.js';
 import {
@@ -159,6 +159,9 @@ export async function fetchAndDisplayQuestions() {
         });
     }
 
+    const totalQuizzesEl = document.getElementById('total-quizzes-stat');
+    if (totalQuizzesEl) totalQuizzesEl.textContent = questions.length;
+
     if (questions.length === 0) {
         questionListBody.innerHTML = '<tr><td colspan="3">No questions added yet. Create one!</td></tr>';
         return;
@@ -269,12 +272,19 @@ export function confirmDeleteQuestion(questionId) {
 
 export async function awardLearningPoints() {
     if (isDemoMode()) {
-        const updated = updateDemoUser(u => ({
-            ...u,
-            xp: (u.xp || 0) + 10,
-            coins: (u.coins || 0) + 5
-        }));
-        showToast("+10 XP and +5 Coins!", "success");
+        let leveledUp = false;
+        const updated = updateDemoUser(u => {
+            const next = applyXpGain(u.level, u.xp, 10);
+            leveledUp = next.leveledUp;
+            return {
+                ...u,
+                level: next.level,
+                xp: next.xp,
+                coins: (u.coins || 0) + 5
+            };
+        });
+        showToast(leveledUp ? "Level Up! +10 XP & +5 Coins!" : "+10 XP and +5 Coins!", "success");
+        if (leveledUp) celebrate();
         if (updated) updateDashboard(updated);
         return;
     }
@@ -287,12 +297,17 @@ export async function awardLearningPoints() {
     const appId = getAppId();
     const userRef = doc(db, `artifacts/${appId}/users`, user.uid);
     try {
+        const snap = await getDoc(userRef);
+        const current = snap.exists() ? snap.data() : { level: 1, xp: 0 };
+        const next = applyXpGain(current.level, current.xp, 10);
         await updateDoc(userRef, {
-            xp: increment(10),
+            level: next.level,
+            xp: next.xp,
             coins: increment(5),
             lastActive: new Date()
         });
-        showToast("+10 XP and +5 Coins!", "success");
+        showToast(next.leveledUp ? "Level Up! +10 XP & +5 Coins!" : "+10 XP and +5 Coins!", "success");
+        if (next.leveledUp) celebrate();
         fetchUserData(user);
     } catch {
         showToast("Could not update progress.", "error");
@@ -309,14 +324,21 @@ export async function recordWatchedClass(e) {
         if (user.watchedClassIds && user.watchedClassIds.includes(classId)) {
             showToast("You've already earned credit for this class!", 'info');
         } else {
-            const updated = updateDemoUser(u => ({
-                ...u,
-                classesWatched: (u.classesWatched || 0) + 1,
-                xp: (u.xp || 0) + 15,
-                coins: (u.coins || 0) + 10,
-                watchedClassIds: [...(u.watchedClassIds || []), classId]
-            }));
-            showToast("Great job watching a class! +15XP & +10 Coins!", "success");
+            let leveledUp = false;
+            const updated = updateDemoUser(u => {
+                const next = applyXpGain(u.level, u.xp, 15);
+                leveledUp = next.leveledUp;
+                return {
+                    ...u,
+                    level: next.level,
+                    xp: next.xp,
+                    classesWatched: (u.classesWatched || 0) + 1,
+                    coins: (u.coins || 0) + 10,
+                    watchedClassIds: [...(u.watchedClassIds || []), classId]
+                };
+            });
+            showToast(leveledUp ? "Level Up! +15 XP & +10 Coins!" : "Great job watching a class! +15XP & +10 Coins!", "success");
+            if (leveledUp) celebrate();
             if (updated) updateDashboard(updated);
         }
         if (safeUrl) window.open(safeUrl, '_blank', 'noopener,noreferrer');
@@ -337,13 +359,16 @@ export async function recordWatchedClass(e) {
         if (userData.watchedClassIds && userData.watchedClassIds.includes(classId)) {
             showToast("You've already earned credit for this class!", 'info');
         } else {
+            const next = applyXpGain(userData.level, userData.xp, 15);
             await updateDoc(userRef, {
                 classesWatched: increment(1),
-                xp: increment(15),
+                level: next.level,
+                xp: next.xp,
                 coins: increment(10),
                 watchedClassIds: arrayUnion(classId)
             });
-            showToast("Great job watching a class! +15XP & +10 Coins!", "success");
+            showToast(next.leveledUp ? "Level Up! +15 XP & +10 Coins!" : "Great job watching a class! +15XP & +10 Coins!", "success");
+            if (next.leveledUp) celebrate();
             fetchUserData(user);
         }
     }
@@ -398,11 +423,21 @@ export async function getQuizQuestionsFromFirestore() {
 
 export async function awardQuizPoints(xpDelta, coinsDelta) {
     if (isDemoMode()) {
-        const updated = updateDemoUser(u => ({
-            ...u,
-            xp: (u.xp || 0) + xpDelta,
-            coins: (u.coins || 0) + coinsDelta
-        }));
+        let leveledUp = false;
+        const updated = updateDemoUser(u => {
+            const next = applyXpGain(u.level, u.xp, xpDelta);
+            leveledUp = next.leveledUp;
+            return {
+                ...u,
+                level: next.level,
+                xp: next.xp,
+                coins: (u.coins || 0) + coinsDelta
+            };
+        });
+        if (leveledUp) {
+            showToast("Level Up! You reached a new Royal Rank!", "success");
+            celebrate();
+        }
         if (updated) updateDashboard(updated);
         return;
     }
@@ -415,11 +450,19 @@ export async function awardQuizPoints(xpDelta, coinsDelta) {
     const appId = getAppId();
     const userRef = doc(db, `artifacts/${appId}/users`, user.uid);
     try {
+        const snap = await getDoc(userRef);
+        const current = snap.exists() ? snap.data() : { level: 1, xp: 0 };
+        const next = applyXpGain(current.level, current.xp, xpDelta);
         await updateDoc(userRef, {
-            xp: increment(xpDelta),
+            level: next.level,
+            xp: next.xp,
             coins: increment(coinsDelta),
             lastActive: new Date()
         });
+        if (next.leveledUp) {
+            showToast("Level Up! You reached a new Royal Rank!", "success");
+            celebrate();
+        }
         fetchUserData(user);
     } catch {
         showToast("Could not save your score.", "error");

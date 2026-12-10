@@ -92,6 +92,9 @@ export function renderTeacherTimetable() {
     const container = document.getElementById('teacher-timetable');
     container.innerHTML = '';
 
+    const totalClassesEl = document.getElementById('total-classes-stat');
+    if (totalClassesEl) totalClassesEl.textContent = classScheduleData.length;
+
     DAYS.forEach(day => {
         const dayDiv = document.createElement('div');
         dayDiv.className = 'timetable-day';

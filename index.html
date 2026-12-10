@@ -229,6 +229,7 @@
                             <div class="xp-bar">
                                 <div class="xp-fill" id="dashboard-xp-fill"></div>
                             </div>
+                            <div class="xp-label" id="dashboard-xp-text">0 / 100 XP</div>
                             <div class="coins" id="dashboard-coins">0 <i class="fas fa-coins"></i> Royal Coins</div>
                         </div>
                     </div>
@@ -254,78 +255,21 @@
                         <div class="missions-card">
                             <h3>Daily Missions</h3>
                             <h4>Today's Royal Challenge</h4>
-                            <p>Complete 3 math exercises</p>
-                            <div class="mission-items">
-                                <div class="mission-item">
-                                    <i class="fas fa-book"></i>
-                                    <h5>Lessons</h5>
-                                    <p>2/5 Completed</p>
-                                </div>
-                                <div class="mission-item">
-                                    <i class="fas fa-check-circle"></i>
-                                    <h5>Challenges</h5>
-                                    <p>3/7 Completed</p>
-                                </div>
-                                <div class="mission-item">
-                                    <i class="fas fa-star"></i>
-                                    <h5>Goals</h5>
-                                    <p>75% Achieved</p>
-                                </div>
+                            <p id="daily-challenge-summary">Watch lessons &amp; play challenges</p>
+                            <div class="mission-items" id="student-missions-list">
                             </div>
                         </div>
                     </div>
 
                     <div class="dashboard-card">
                         <h3>My Badges</h3>
-                        <div class="badges-grid">
-                            <div class="badge-item">
-                                <i class="fas fa-award"></i>
-                                <h5>Math Master</h5>
-                                <p>Earned</p>
-                            </div>
-                            <div class="badge-item">
-                                <i class="fas fa-award"></i>
-                                <h5>Science Whiz</h5>
-                                <p>Earned</p>
-                            </div>
-                            <div class="badge-item not-earned">
-                                <i class="fas fa-award"></i>
-                                <h5>Coding Explorer</h5>
-                                <p>2 more to go</p>
-                            </div>
+                        <div class="badges-grid" id="student-badges-grid">
                         </div>
                     </div>
 
                     <div class="dashboard-card">
                         <h3>My Progress</h3>
-                        <div class="progress-list">
-                            <div class="progress-item">
-                                <div class="progress-item-header">
-                                    <span>Mathematics</span>
-                                    <span>85%</span>
-                                </div>
-                                <div class="progress-bar-container">
-                                    <div class="progress-bar-fill" style="width: 85%;"></div>
-                                </div>
-                            </div>
-                            <div class="progress-item">
-                                <div class="progress-item-header">
-                                    <span>Science</span>
-                                    <span>70%</span>
-                                </div>
-                                <div class="progress-bar-container">
-                                    <div class="progress-bar-fill" style="width: 70%;"></div>
-                                </div>
-                            </div>
-                            <div class="progress-item">
-                                <div class="progress-item-header">
-                                    <span>Technology</span>
-                                    <span>60%</span>
-                                </div>
-                                <div class="progress-bar-container">
-                                    <div class="progress-bar-fill" style="width: 60%;"></div>
-                                </div>
-                            </div>
+                        <div class="progress-list" id="student-progress-list">
                         </div>
                     </div>
                 </div>
@@ -337,6 +281,24 @@
                 <div class="teacher-dashboard-header">
                     <h1 id="teacher-welcome">Welcome back, Professor!</h1>
                     <p>Here's the current state of your Royal Kingdom.</p>
+                </div>
+                <div class="teacher-stats-grid">
+                    <div class="stat-card">
+                        <h4>Total Students</h4>
+                        <p id="total-students-stat">0</p>
+                    </div>
+                    <div class="stat-card">
+                        <h4>Average Level</h4>
+                        <p id="average-level-stat">0</p>
+                    </div>
+                    <div class="stat-card">
+                        <h4>Scheduled Classes</h4>
+                        <p id="total-classes-stat">0</p>
+                    </div>
+                    <div class="stat-card">
+                        <h4>Quiz Questions</h4>
+                        <p id="total-quizzes-stat">0</p>
+                    </div>
                 </div>
                 <div class="teacher-dashboard-grid">
                     <div class="dashboard-card classes-card" id="teacher-classes">
