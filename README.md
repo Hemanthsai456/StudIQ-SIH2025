@@ -87,6 +87,9 @@ StudIQ-SIH2025/
    ```
    Open `http://localhost:8080` in your browser. If Firebase keys are not set or expired, click **Demo Student** or **Demo Teacher** to explore all features offline.
 
+3. **Deploy to GitHub Pages:**
+   Add your Firebase keys to **GitHub Repository Settings → Secrets and variables → Actions**, set **Settings → Pages → Source** to **GitHub Actions**, and push to `main`. See [docs/ENVIRONMENT_AND_SECURITY.md](docs/ENVIRONMENT_AND_SECURITY.md) for security rules and referrer restrictions.
+
 ---
 
 ## 🔹 License
