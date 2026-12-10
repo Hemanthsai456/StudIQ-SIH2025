@@ -14,6 +14,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 import { signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 import { getFirebaseAuth, getFirebaseDb, getAppId } from '../config/firebase.js';
+import { classScheduleData } from '../data/mockData.js';
 import { showToast, sanitizeUrl, celebrate } from '../ui/helpers.js';
 import { updateDashboard, showStudentPreview, updateTeacherDashboardStats, applyXpGain } from '../ui/dashboard.js';
 import { renderTeacherTimetable } from '../features/timetable.js';
@@ -23,10 +24,49 @@ import {
     getDemoUser,
     updateDemoUser,
     getDemoStudents,
+    addDemoStudent,
+    removeDemoStudent,
+    assignDemoStudentGrade,
     getDemoQuestions,
     addDemoQuestion,
-    deleteDemoQuestion
+    deleteDemoQuestion,
+    getDemoClasses,
+    addDemoClass,
+    deleteDemoClass,
+    getDemoAssignedTopics,
+    toggleDemoAssignedTopic
 } from './demoStore.js';
+
+export function showConfirmDialog(title, message, onConfirm) {
+    const confirmModal = document.getElementById('confirm-modal');
+    const titleEl = document.getElementById('confirm-title');
+    const textEl = document.getElementById('confirm-text');
+    const yesBtn = document.getElementById('confirm-yes-btn');
+    const noBtn = document.getElementById('confirm-no-btn');
+
+    if (titleEl) titleEl.textContent = title;
+    if (textEl) textEl.textContent = message;
+    confirmModal.style.display = 'block';
+
+    const cleanup = () => {
+        yesBtn.removeEventListener('click', handleYes);
+        noBtn.removeEventListener('click', handleNo);
+    };
+
+    const handleYes = async () => {
+        confirmModal.style.display = 'none';
+        cleanup();
+        await onConfirm();
+    };
+
+    const handleNo = () => {
+        confirmModal.style.display = 'none';
+        cleanup();
+    };
+
+    yesBtn.addEventListener('click', handleYes, { once: true });
+    noBtn.addEventListener('click', handleNo, { once: true });
+}
 
 export function renderRoleView(userData) {
     const studentView = document.getElementById('student-view');
@@ -59,6 +99,7 @@ export async function setupUserDocument(user, username, role) {
         email: user.email,
         username,
         role,
+        grade: role === 'student' ? 5 : null,
         level: 1,
         xp: 0,
         coins: 50,
@@ -66,6 +107,9 @@ export async function setupUserDocument(user, username, role) {
         lastActive: new Date(),
         classesWatched: 0,
         quizzesAttempted: 0,
+        gamesPlayed: 0,
+        quizCorrect: 0,
+        quizTotal: 0,
         watchedClassIds: []
     };
     await setDoc(userRef, userData);
@@ -95,6 +139,7 @@ export async function fetchUserData(user) {
 
 export async function fetchAndDisplayStudents() {
     const teacherRosterBody = document.getElementById('teacher-roster-body');
+    if (!teacherRosterBody) return;
     teacherRosterBody.innerHTML = '';
 
     let students = [];
@@ -107,43 +152,245 @@ export async function fetchAndDisplayStudents() {
         const q = query(usersRef, where("role", "==", "student"));
         const querySnapshot = await getDocs(q);
         querySnapshot.forEach((docSnap) => {
-            students.push(docSnap.data());
+            students.push({ uid: docSnap.id, ...docSnap.data() });
         });
     }
 
     updateTeacherDashboardStats(students);
 
     if (students.length === 0) {
-        teacherRosterBody.innerHTML = '<tr><td colspan="5">No students have signed up yet.</td></tr>';
+        teacherRosterBody.innerHTML = '<tr><td colspan="7">No students yet. Add a student above!</td></tr>';
         return;
     }
 
     students.forEach((student) => {
-        const lastActive = student.lastActive
+        const lastActive = student.lastActive?.seconds
             ? new Date(student.lastActive.seconds * 1000).toLocaleDateString()
-            : 'Never';
+            : 'Today';
         const row = document.createElement('tr');
 
-        const cells = [
-            student.username || 'Student',
-            String(student.level ?? 1),
-            String(student.xp ?? 0),
-            String(student.coins ?? 0),
-            lastActive
-        ];
-        cells.forEach(val => {
-            const td = document.createElement('td');
-            td.textContent = val;
-            row.appendChild(td);
+        const nameTd = document.createElement('td');
+        nameTd.textContent = student.username || 'Student';
+
+        const gradeTd = document.createElement('td');
+        const gradeSelect = document.createElement('select');
+        gradeSelect.className = 'roster-grade-select';
+        gradeSelect.setAttribute('aria-label', `Assign grade for ${student.username || 'Student'}`);
+
+        const emptyOpt = document.createElement('option');
+        emptyOpt.value = '';
+        emptyOpt.textContent = 'Unassigned';
+        gradeSelect.appendChild(emptyOpt);
+
+        for (let g = 1; g <= 12; g++) {
+            const opt = document.createElement('option');
+            opt.value = String(g);
+            opt.textContent = `Grade ${g}`;
+            if (Number(student.grade) === g) opt.selected = true;
+            gradeSelect.appendChild(opt);
+        }
+
+        gradeSelect.addEventListener('click', (e) => e.stopPropagation());
+        gradeSelect.addEventListener('change', async (e) => {
+            e.stopPropagation();
+            const newGrade = e.target.value ? Number(e.target.value) : null;
+            await assignStudentGrade(student.uid, newGrade);
+            student.grade = newGrade;
+            showToast(`Assigned ${student.username} to ${newGrade ? `Grade ${newGrade}` : 'Unassigned'}.`, 'success');
         });
+        gradeTd.appendChild(gradeSelect);
+
+        const levelTd = document.createElement('td');
+        levelTd.textContent = String(student.level ?? 1);
+
+        const xpTd = document.createElement('td');
+        xpTd.textContent = String(student.xp ?? 0);
+
+        const coinsTd = document.createElement('td');
+        coinsTd.textContent = String(student.coins ?? 0);
+
+        const activeTd = document.createElement('td');
+        activeTd.textContent = lastActive;
+
+        const actionTd = document.createElement('td');
+        actionTd.className = 'roster-actions';
+
+        const reviewBtn = document.createElement('button');
+        reviewBtn.type = 'button';
+        reviewBtn.className = 'btn btn-sm';
+        reviewBtn.title = 'Review Performance';
+        reviewBtn.innerHTML = '<i class="fas fa-chart-line"></i>';
+        reviewBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            showStudentPreview(student);
+        });
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'btn btn-sm btn-danger';
+        removeBtn.title = 'Remove Student';
+        removeBtn.innerHTML = '<i class="fas fa-user-minus"></i>';
+        removeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            showConfirmDialog(
+                'Remove Student?',
+                `Remove ${student.username || 'this student'} from the roster?`,
+                async () => {
+                    await removeStudentRecord(student.uid);
+                    showToast(`${student.username || 'Student'} removed.`, 'success');
+                    fetchAndDisplayStudents();
+                }
+            );
+        });
+
+        actionTd.appendChild(reviewBtn);
+        actionTd.appendChild(removeBtn);
+
+        row.appendChild(nameTd);
+        row.appendChild(gradeTd);
+        row.appendChild(levelTd);
+        row.appendChild(xpTd);
+        row.appendChild(coinsTd);
+        row.appendChild(activeTd);
+        row.appendChild(actionTd);
 
         row.addEventListener('click', () => showStudentPreview(student));
         teacherRosterBody.appendChild(row);
     });
 }
 
+export async function addStudentRecord({ username, email, grade, level }) {
+    if (isDemoMode()) {
+        addDemoStudent({ username, email, grade, level });
+        showToast(`Added ${username} (Grade ${grade})!`, 'success');
+        fetchAndDisplayStudents();
+        return;
+    }
+
+    const db = getFirebaseDb();
+    const appId = getAppId();
+    const usersRef = collection(db, `artifacts/${appId}/users`);
+    await addDoc(usersRef, {
+        username,
+        email,
+        role: 'student',
+        grade: Number(grade) || 1,
+        level: Math.max(1, Number(level) || 1),
+        xp: 0,
+        coins: 50,
+        classesWatched: 0,
+        quizzesAttempted: 0,
+        gamesPlayed: 0,
+        quizCorrect: 0,
+        quizTotal: 0,
+        watchedClassIds: [],
+        createdAt: new Date(),
+        lastActive: new Date()
+    });
+    showToast(`Added ${username} (Grade ${grade})!`, 'success');
+    fetchAndDisplayStudents();
+}
+
+export async function removeStudentRecord(uid) {
+    if (isDemoMode()) {
+        removeDemoStudent(uid);
+        return;
+    }
+    const db = getFirebaseDb();
+    const appId = getAppId();
+    await deleteDoc(doc(db, `artifacts/${appId}/users`, uid));
+}
+
+export async function assignStudentGrade(uid, grade) {
+    if (isDemoMode()) {
+        assignDemoStudentGrade(uid, grade);
+        return;
+    }
+    const db = getFirebaseDb();
+    const appId = getAppId();
+    await updateDoc(doc(db, `artifacts/${appId}/users`, uid), {
+        grade: grade ? Number(grade) : null
+    });
+}
+
+export async function getScheduleClasses() {
+    if (isDemoMode()) {
+        return getDemoClasses();
+    }
+    try {
+        const db = getFirebaseDb();
+        const appId = getAppId();
+        const classesRef = collection(db, `artifacts/${appId}/classes`);
+        const snap = await getDocs(classesRef);
+        const custom = [];
+        snap.forEach(d => custom.push({ id: d.id, ...d.data(), custom: true }));
+        return [...classScheduleData, ...custom];
+    } catch {
+        return [...classScheduleData];
+    }
+}
+
+export async function addScheduleClass(classItem) {
+    if (isDemoMode()) {
+        addDemoClass(classItem);
+        return;
+    }
+    const db = getFirebaseDb();
+    const appId = getAppId();
+    await addDoc(collection(db, `artifacts/${appId}/classes`), {
+        ...classItem,
+        grade: Number(classItem.grade),
+        createdAt: new Date()
+    });
+}
+
+export async function deleteScheduleClass(classId) {
+    if (isDemoMode()) {
+        deleteDemoClass(classId);
+        return;
+    }
+    const db = getFirebaseDb();
+    const appId = getAppId();
+    await deleteDoc(doc(db, `artifacts/${appId}/classes`, String(classId)));
+}
+
+export async function getAssignedTopicsMap() {
+    if (isDemoMode()) {
+        return getDemoAssignedTopics();
+    }
+    try {
+        const db = getFirebaseDb();
+        const appId = getAppId();
+        const snap = await getDocs(collection(db, `artifacts/${appId}/assignments`));
+        const map = {};
+        snap.forEach(d => {
+            map[d.id] = d.data().topics || [];
+        });
+        return map;
+    } catch {
+        return {};
+    }
+}
+
+export async function toggleAssignedTopic(grade, subject, topic) {
+    if (isDemoMode()) {
+        return toggleDemoAssignedTopic(grade, subject, topic);
+    }
+    const db = getFirebaseDb();
+    const appId = getAppId();
+    const key = `${grade}_${subject}`;
+    const ref = doc(db, `artifacts/${appId}/assignments`, key);
+    const snap = await getDoc(ref);
+    const current = snap.exists() ? (snap.data().topics || []) : [];
+    const exists = current.includes(topic);
+    const next = exists ? current.filter(t => t !== topic) : [...current, topic];
+    await setDoc(ref, { grade: Number(grade), subject, topics: next });
+    return !exists;
+}
+
 export async function fetchAndDisplayQuestions() {
     const questionListBody = document.getElementById('question-list-body');
+    if (!questionListBody) return;
     questionListBody.innerHTML = '';
 
     const questions = [];
@@ -179,8 +426,7 @@ export async function fetchAndDisplayQuestions() {
 
         const actionTd = document.createElement('td');
         const deleteBtn = document.createElement('button');
-        deleteBtn.className = 'btn delete-question-btn';
-        deleteBtn.style.cssText = 'padding: 5px 10px; font-size: 0.8rem; background: var(--royal-red);';
+        deleteBtn.className = 'btn btn-sm btn-danger delete-question-btn';
         deleteBtn.innerHTML = '<i class="fas fa-trash"></i>';
         deleteBtn.addEventListener('click', () => confirmDeleteQuestion(question.id));
         actionTd.appendChild(deleteBtn);
@@ -226,48 +472,27 @@ export async function addNewQuestion(questionData) {
 }
 
 export function confirmDeleteQuestion(questionId) {
-    const confirmModal = document.getElementById('confirm-modal');
-    confirmModal.style.display = 'block';
-
-    const yesBtn = document.getElementById('confirm-yes-btn');
-    const noBtn = document.getElementById('confirm-no-btn');
-
-    const handleYes = async () => {
-        if (isDemoMode()) {
-            deleteDemoQuestion(questionId);
-            showToast("Question deleted (Demo Mode)!", "success");
-            fetchAndDisplayQuestions();
-            confirmModal.style.display = 'none';
-            cleanup();
-            return;
+    showConfirmDialog(
+        'Are you sure?',
+        'Do you really want to delete this question?',
+        async () => {
+            if (isDemoMode()) {
+                deleteDemoQuestion(questionId);
+                showToast("Question deleted (Demo Mode)!", "success");
+                fetchAndDisplayQuestions();
+                return;
+            }
+            const db = getFirebaseDb();
+            const appId = getAppId();
+            try {
+                await deleteDoc(doc(db, `artifacts/${appId}/quizzes`, questionId));
+                showToast("Question deleted successfully!", "success");
+                fetchAndDisplayQuestions();
+            } catch {
+                showToast("Failed to delete question.", "error");
+            }
         }
-
-        const db = getFirebaseDb();
-        const appId = getAppId();
-        const questionRef = doc(db, `artifacts/${appId}/quizzes`, questionId);
-        try {
-            await deleteDoc(questionRef);
-            showToast("Question deleted successfully!", "success");
-            fetchAndDisplayQuestions();
-        } catch {
-            showToast("Failed to delete question.", "error");
-        }
-        confirmModal.style.display = 'none';
-        cleanup();
-    };
-
-    const handleNo = () => {
-        confirmModal.style.display = 'none';
-        cleanup();
-    };
-
-    const cleanup = () => {
-        yesBtn.removeEventListener('click', handleYes);
-        noBtn.removeEventListener('click', handleNo);
-    };
-
-    yesBtn.addEventListener('click', handleYes, { once: true });
-    noBtn.addEventListener('click', handleNo, { once: true });
+    );
 }
 
 export async function awardLearningPoints() {

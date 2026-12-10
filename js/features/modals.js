@@ -1,11 +1,17 @@
 import { syllabusData } from '../data/mockData.js';
-import { addNewQuestion } from '../services/firestore.js';
+import {
+    addNewQuestion,
+    addStudentRecord,
+    getAssignedTopicsMap,
+    toggleAssignedTopic
+} from '../services/firestore.js';
+import { showToast } from '../ui/helpers.js';
 
 export function setupModalListeners() {
-    // Student subject syllabus modal
+    // Student subject syllabus modal (highlights teacher-assigned topics)
     const studentSubjectModal = document.getElementById('student-subject-modal');
     document.querySelectorAll('#student-view .subject-card').forEach(card => {
-        card.addEventListener('click', (e) => {
+        card.addEventListener('click', async (e) => {
             const subject = e.currentTarget.dataset.subject;
             studentSubjectModal.style.display = 'block';
             document.getElementById('student-subject-title').innerText = subject;
@@ -15,38 +21,125 @@ export function setupModalListeners() {
 
             if (!selectedGrade) {
                 syllabusContent.innerHTML = '<p>Please select your grade from the timetable section to view the syllabus.</p>';
-            } else {
-                const topics = syllabusData[subject]?.[selectedGrade] || ["Syllabus for this grade is coming soon!"];
-                syllabusContent.innerHTML = `<h4>Grade ${selectedGrade} Syllabus</h4><ul>` +
-                    topics.map(topic => `<li>${topic}</li>`).join('') + '</ul>';
+                return;
             }
+
+            const assignedMap = await getAssignedTopicsMap();
+            const assignedTopics = assignedMap[`${selectedGrade}_${subject}`] || [];
+            const topics = syllabusData[subject]?.[selectedGrade] || [];
+
+            syllabusContent.innerHTML = '';
+            const heading = document.createElement('h4');
+            heading.textContent = `Grade ${selectedGrade} Syllabus`;
+            syllabusContent.appendChild(heading);
+
+            if (topics.length === 0) {
+                const p = document.createElement('p');
+                p.textContent = 'Syllabus for this grade is coming soon!';
+                syllabusContent.appendChild(p);
+                return;
+            }
+
+            const ul = document.createElement('ul');
+            ul.className = 'syllabus-topic-list';
+            topics.forEach(topic => {
+                const li = document.createElement('li');
+                li.textContent = topic;
+                if (assignedTopics.includes(topic)) {
+                    const badge = document.createElement('span');
+                    badge.className = 'assigned-badge';
+                    badge.textContent = 'Assigned';
+                    li.appendChild(badge);
+                }
+                ul.appendChild(li);
+            });
+            syllabusContent.appendChild(ul);
         });
     });
 
-    // Teacher subject syllabus modal
+    // Teacher subject syllabus & topic assignment modal
     const teacherSubjectModal = document.getElementById('teacher-subject-modal');
     document.querySelectorAll('#teacher-view .subject-manage-btn').forEach(btn => {
-        btn.addEventListener('click', (e) => {
+        btn.addEventListener('click', async (e) => {
             const subject = e.currentTarget.dataset.subject;
             teacherSubjectModal.style.display = 'block';
-            document.getElementById('teacher-subject-title').innerText = `Manage ${subject}`;
+            document.getElementById('teacher-subject-title').innerText = `Manage ${subject} Syllabus`;
 
             const syllabusContent = document.getElementById('teacher-syllabus-content');
             const subjectSyllabus = syllabusData[subject];
-            let html = '';
+            const assignedMap = await getAssignedTopicsMap();
+            syllabusContent.innerHTML = '';
 
-            if (subjectSyllabus) {
-                for (const grade in subjectSyllabus) {
-                    html += `<h4 style="color: var(--royal-blue); margin-top: 1rem;">Grade ${grade}</h4><ul>`;
-                    html += subjectSyllabus[grade].map(topic => `<li>${topic}</li>`).join('');
-                    html += `</ul>`;
-                }
-            } else {
-                html = '<p>No syllabus defined for this subject yet.</p>';
+            if (!subjectSyllabus) {
+                syllabusContent.innerHTML = '<p>No syllabus defined for this subject yet.</p>';
+                return;
             }
-            syllabusContent.innerHTML = html;
+
+            for (const grade in subjectSyllabus) {
+                const gradeHeading = document.createElement('h4');
+                gradeHeading.style.cssText = 'color: var(--royal-gold); margin-top: 1rem; margin-bottom: 0.5rem;';
+                gradeHeading.textContent = `Grade ${grade}`;
+                syllabusContent.appendChild(gradeHeading);
+
+                const list = document.createElement('div');
+                list.className = 'teacher-topic-list';
+                const assignedForGrade = assignedMap[`${grade}_${subject}`] || [];
+
+                subjectSyllabus[grade].forEach(topic => {
+                    const row = document.createElement('label');
+                    row.className = 'teacher-topic-item';
+
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.checked = assignedForGrade.includes(topic);
+                    checkbox.addEventListener('change', async () => {
+                        const nowAssigned = await toggleAssignedTopic(grade, subject, topic);
+                        showToast(
+                            nowAssigned
+                                ? `Assigned "${topic}" to Grade ${grade}`
+                                : `Unassigned "${topic}" from Grade ${grade}`,
+                            'info'
+                        );
+                    });
+
+                    const span = document.createElement('span');
+                    span.textContent = topic;
+
+                    row.appendChild(checkbox);
+                    row.appendChild(span);
+                    list.appendChild(row);
+                });
+
+                syllabusContent.appendChild(list);
+            }
         });
     });
+
+    // Add Student Modal
+    const addStudentBtn = document.getElementById('add-student-btn');
+    const addStudentModal = document.getElementById('add-student-modal');
+    const addStudentForm = document.getElementById('add-student-form');
+
+    if (addStudentBtn && addStudentModal) {
+        addStudentBtn.addEventListener('click', () => {
+            addStudentModal.style.display = 'block';
+        });
+    }
+
+    if (addStudentForm) {
+        addStudentForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('new-student-name').value.trim();
+            const email = document.getElementById('new-student-email').value.trim();
+            const grade = document.getElementById('new-student-grade').value;
+            const level = document.getElementById('new-student-level').value;
+
+            if (!username || !email) return;
+            await addStudentRecord({ username, email, grade, level });
+            addStudentModal.style.display = 'none';
+            addStudentForm.reset();
+        });
+    }
 
     // Upload class modal
     const uploadClassModal = document.getElementById('upload-class-modal');
@@ -83,14 +176,12 @@ export function setupModalListeners() {
                 id: `option${index}`
             }));
 
-            const correctAnswer = `option${correctAnswerIndex}`;
-
             await addNewQuestion({
                 title,
                 question,
                 subject,
                 options,
-                correctAnswer
+                correctAnswer: `option${correctAnswerIndex}`
             });
         });
     }

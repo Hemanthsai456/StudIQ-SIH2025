@@ -45,6 +45,24 @@ StudIQ-SIH2025/
 
 ---
 
+## 🔹 Features
+
+### Student Experience
+- **Dynamic Profile & Progression:** Automatic XP → Level-up system across Royal Ranks (*Page* to *Royal Scholar*) with Royal Coins.
+- **Dynamic Missions, Badges & Progress:** Real-time Daily Missions, unlockable Badges, and per-subject progress bars.
+- **Grade-Filtered Timetable & YouTube Classes:** Watch curated Grade 1–12 YouTube lessons to earn XP and Coins.
+- **Interactive Syllabus:** View Grade 1–12 topics per subject with teacher-assigned topics highlighted.
+- **Royal Quiz Challenge:** Dynamic quizzes with answer review and XP/Coin rewards.
+
+### Teacher Experience
+- **Live Overview Stats:** Total Students, Average Level, Scheduled Classes, and Quiz Questions.
+- **Student Roster & Grade Assignment:** Add students, remove students, search the roster, and assign Grades 1–12 inline.
+- **Student Performance Review:** Inspect each student's grade, XP, coins, classes watched, quizzes attempted, games played, and quiz accuracy.
+- **Curriculum & Topic Assignment:** Review Grade 1–12 syllabi across Mathematics, Science, Technology, Engineering, and English, and toggle assigned topics per grade.
+- **Class Schedule & Quiz Bank:** Upload/delete YouTube classes and create/delete quiz questions.
+
+---
+
 ## 🔹 Quick Start
 
 1. **Configure Environment (Optional — Demo Mode works without Firebase):**

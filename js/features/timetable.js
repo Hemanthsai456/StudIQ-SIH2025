@@ -1,34 +1,46 @@
-import { classScheduleData, syllabusData } from '../data/mockData.js';
+import { syllabusData } from '../data/mockData.js';
 import { showToast, sanitizeUrl } from '../ui/helpers.js';
+import {
+    getScheduleClasses,
+    addScheduleClass,
+    deleteScheduleClass,
+    showConfirmDialog
+} from '../services/firestore.js';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
 
 export function populateSelectors() {
     const studentGradeSelector = document.getElementById('grade-selector');
     const teacherGradeSelector = document.getElementById('class-grade');
+    const studentModalGrade = document.getElementById('new-student-grade');
     const studentSubjectSelector = document.getElementById('subject-selector');
 
-    studentGradeSelector.innerHTML = '<option value="">Select Your Grade</option>';
-    teacherGradeSelector.innerHTML = '';
-    studentSubjectSelector.innerHTML = '<option value="All">All Subjects</option>';
+    if (studentGradeSelector) studentGradeSelector.innerHTML = '<option value="">Select Your Grade</option>';
+    if (teacherGradeSelector) teacherGradeSelector.innerHTML = '';
+    if (studentModalGrade) studentModalGrade.innerHTML = '';
+    if (studentSubjectSelector) studentSubjectSelector.innerHTML = '<option value="All">All Subjects</option>';
 
     for (let i = 1; i <= 12; i++) {
         const option = `<option value="${i}">Grade ${i}</option>`;
-        studentGradeSelector.innerHTML += option;
-        teacherGradeSelector.innerHTML += option;
+        if (studentGradeSelector) studentGradeSelector.innerHTML += option;
+        if (teacherGradeSelector) teacherGradeSelector.innerHTML += option;
+        if (studentModalGrade) studentModalGrade.innerHTML += option;
     }
 
-    Object.keys(syllabusData).forEach(subject => {
-        const option = `<option value="${subject}">${subject}</option>`;
-        studentSubjectSelector.innerHTML += option;
-    });
+    if (studentSubjectSelector) {
+        Object.keys(syllabusData).forEach(subject => {
+            studentSubjectSelector.innerHTML += `<option value="${subject}">${subject}</option>`;
+        });
+    }
 }
 
-export function renderStudentTimetable(grade, subject = 'All', onClassWatch = null) {
+export async function renderStudentTimetable(grade, subject = 'All', onClassWatch = null) {
     const container = document.getElementById('student-timetable');
+    if (!container) return;
     container.innerHTML = '';
 
-    let filteredClasses = classScheduleData.filter(c => c.grade == grade);
+    const allClasses = await getScheduleClasses();
+    let filteredClasses = allClasses.filter(c => c.grade == grade);
     if (subject !== 'All') {
         filteredClasses = filteredClasses.filter(c => c.subject === subject);
     }
@@ -88,12 +100,14 @@ export function renderStudentTimetable(grade, subject = 'All', onClassWatch = nu
     });
 }
 
-export function renderTeacherTimetable() {
+export async function renderTeacherTimetable() {
     const container = document.getElementById('teacher-timetable');
+    if (!container) return;
     container.innerHTML = '';
 
+    const allClasses = await getScheduleClasses();
     const totalClassesEl = document.getElementById('total-classes-stat');
-    if (totalClassesEl) totalClassesEl.textContent = classScheduleData.length;
+    if (totalClassesEl) totalClassesEl.textContent = allClasses.length;
 
     DAYS.forEach(day => {
         const dayDiv = document.createElement('div');
@@ -103,19 +117,20 @@ export function renderTeacherTimetable() {
         h4.textContent = day;
         dayDiv.appendChild(h4);
 
-        const classesForDay = classScheduleData
+        const classesForDay = allClasses
             .filter(c => c.day === day)
-            .sort((a, b) => a.grade - b.grade);
+            .sort((a, b) => Number(a.grade) - Number(b.grade));
 
         if (classesForDay.length > 0) {
             classesForDay.forEach(c => {
                 const classDiv = document.createElement('div');
-                classDiv.className = 'timetable-class';
+                classDiv.className = 'timetable-class timetable-class-teacher';
 
+                const infoDiv = document.createElement('div');
                 const strong = document.createElement('strong');
                 strong.textContent = `Grade ${c.grade} ${c.subject}:`;
-                classDiv.appendChild(strong);
-                classDiv.appendChild(document.createElement('br'));
+                infoDiv.appendChild(strong);
+                infoDiv.appendChild(document.createElement('br'));
 
                 const safeUrl = sanitizeUrl(c.url);
                 if (safeUrl) {
@@ -124,11 +139,30 @@ export function renderTeacherTimetable() {
                     link.target = '_blank';
                     link.rel = 'noopener noreferrer';
                     link.textContent = c.title;
-                    classDiv.appendChild(link);
+                    infoDiv.appendChild(link);
                 } else {
-                    classDiv.appendChild(document.createTextNode(c.title));
+                    infoDiv.appendChild(document.createTextNode(c.title));
                 }
 
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'btn-icon-delete';
+                delBtn.title = 'Remove Class';
+                delBtn.innerHTML = '<i class="fas fa-times"></i>';
+                delBtn.addEventListener('click', () => {
+                    showConfirmDialog(
+                        'Remove Class?',
+                        `Remove "${c.title}" from the schedule?`,
+                        async () => {
+                            await deleteScheduleClass(c.id);
+                            showToast('Class removed from schedule.', 'success');
+                            renderTeacherTimetable();
+                        }
+                    );
+                });
+
+                classDiv.appendChild(infoDiv);
+                classDiv.appendChild(delBtn);
                 dayDiv.appendChild(classDiv);
             });
         } else {
@@ -163,7 +197,7 @@ export function setupTimetableListeners(onClassWatch) {
 
     const uploadClassForm = document.getElementById('upload-class-form');
     if (uploadClassForm) {
-        uploadClassForm.addEventListener('submit', (e) => {
+        uploadClassForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             const rawUrl = document.getElementById('class-video-url').value.trim();
             const safeUrl = sanitizeUrl(rawUrl);
@@ -172,16 +206,14 @@ export function setupTimetableListeners(onClassWatch) {
                 return;
             }
 
-            const newClass = {
-                id: classScheduleData.length + 1,
-                grade: document.getElementById('class-grade').value,
+            await addScheduleClass({
+                grade: Number(document.getElementById('class-grade').value),
                 day: document.getElementById('class-day').value,
                 subject: document.getElementById('class-subject').value,
                 title: document.getElementById('class-title').value.trim(),
                 url: safeUrl,
-            };
-            classScheduleData.push(newClass);
-            renderTeacherTimetable();
+            });
+            await renderTeacherTimetable();
             showToast("Class uploaded successfully!", "success");
             document.getElementById('upload-class-modal').style.display = 'none';
             e.target.reset();

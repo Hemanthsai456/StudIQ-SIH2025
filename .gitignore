@@ -9,8 +9,11 @@ node_modules/
 dist/
 build/
 
-# Logs & OS files
+# Logs, temp & OS files
 *.log
+*.tmp
+*.bak
+coverage/
 .DS_Store
 Thumbs.db
 desktop.ini

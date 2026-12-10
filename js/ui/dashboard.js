@@ -69,26 +69,10 @@ function renderBadges(userData) {
     const coins = userData.coins || 0;
 
     const badges = [
-        {
-            name: 'First Steps',
-            earned: classesWatched >= 1,
-            hint: 'Watch 1 class'
-        },
-        {
-            name: 'Quiz Explorer',
-            earned: quizzesAttempted >= 1,
-            hint: 'Play 1 quiz'
-        },
-        {
-            name: 'Royal Scholar',
-            earned: level >= 3,
-            hint: 'Reach Level 3'
-        },
-        {
-            name: 'Coin Collector',
-            earned: coins >= 200,
-            hint: 'Earn 200 coins'
-        }
+        { name: 'First Steps', earned: classesWatched >= 1, hint: 'Watch 1 class' },
+        { name: 'Quiz Explorer', earned: quizzesAttempted >= 1, hint: 'Play 1 quiz' },
+        { name: 'Royal Scholar', earned: level >= 3, hint: 'Reach Level 3' },
+        { name: 'Coin Collector', earned: coins >= 200, hint: 'Earn 200 coins' }
     ];
 
     container.innerHTML = '';
@@ -167,13 +151,20 @@ export function updateDashboard(userData) {
 
     document.getElementById('welcome-user').innerText = `Welcome, ${userData.username}!`;
     document.getElementById('dashboard-username').innerText = `${userData.username}`;
-    document.getElementById('dashboard-level').innerText = `Level ${level} ${rank}`;
+    document.getElementById('dashboard-level').innerText =
+        `Level ${level} ${rank}${userData.grade ? ` • Grade ${userData.grade}` : ''}`;
     document.getElementById('dashboard-coins').innerHTML = `${coins} <i class="fas fa-coins"></i> Royal Coins`;
     document.getElementById('dashboard-xp-fill').style.width = `${xpPercentage}%`;
 
     const xpTextEl = document.getElementById('dashboard-xp-text');
     if (xpTextEl) {
         xpTextEl.textContent = `${xp} / ${xpForNextLevel} XP`;
+    }
+
+    const gradeSelector = document.getElementById('grade-selector');
+    if (gradeSelector && userData.grade && !gradeSelector.value) {
+        gradeSelector.value = String(userData.grade);
+        gradeSelector.dispatchEvent(new Event('change'));
     }
 
     renderDailyMissions(userData);
@@ -189,12 +180,22 @@ export function showStudentPreview(studentData) {
     const xpForNextLevel = level * 100;
     const xpPercentage = Math.min(100, Math.max(0, (xp / xpForNextLevel) * 100));
 
+    const quizTotal = studentData.quizTotal || 0;
+    const quizCorrect = studentData.quizCorrect || 0;
+    const accuracy = quizTotal > 0 ? `${Math.round((quizCorrect / quizTotal) * 100)}%` : 'N/A';
+
     document.getElementById('student-preview-name').textContent = studentData.username;
-    document.getElementById('student-preview-level').textContent = `Level ${level} ${rank}`;
+    document.getElementById('student-preview-level').textContent =
+        `Level ${level} ${rank} • ${studentData.grade ? `Grade ${studentData.grade}` : 'Unassigned Grade'}`;
     document.getElementById('student-preview-xp').style.width = `${xpPercentage}%`;
     document.getElementById('student-preview-coins').innerHTML = `${studentData.coins || 0} <i class="fas fa-coins"></i> Royal Coins`;
     document.getElementById('student-preview-classes').textContent = studentData.classesWatched || 0;
     document.getElementById('student-preview-quizzes').textContent = studentData.quizzesAttempted || 0;
+
+    const gamesEl = document.getElementById('student-preview-games');
+    const accEl = document.getElementById('student-preview-accuracy');
+    if (gamesEl) gamesEl.textContent = studentData.gamesPlayed || 0;
+    if (accEl) accEl.textContent = accuracy;
 
     modal.style.display = 'block';
 }
