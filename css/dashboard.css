@@ -1,0 +1,420 @@
+/* Student Dashboard Styles */
+#dashboard {
+    display: none;
+}
+
+.dashboard {
+    padding: 2rem;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.user-header {
+    background: linear-gradient(to right, var(--royal-purple), var(--royal-blue));
+    border-radius: 20px;
+    padding: 1.5rem 2rem;
+    margin-bottom: 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);
+    border: 2px solid var(--royal-gold);
+    animation: pulse 3s infinite;
+}
+
+.user-info {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+}
+
+.user-avatar {
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    background: var(--royal-gold);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    color: var(--dark-bg);
+    box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+    animation: bounce 2s infinite alternate;
+}
+
+.user-details {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.3rem;
+}
+
+#dashboard-username {
+    font-size: 1.8rem;
+    margin: 0;
+    line-height: 1.2;
+}
+
+.level {
+    background: rgba(15, 23, 42, 0.5);
+    padding: 0.3rem 0.8rem;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    display: inline-block;
+    margin-top: 0;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+}
+
+.xp-bar {
+    background: rgba(15, 23, 42, 0.5);
+    border-radius: 8px;
+    overflow: hidden;
+    height: 10px;
+    margin-top: 0;
+    width: 180px;
+}
+
+.xp-fill {
+    background: var(--royal-gold);
+    height: 100%;
+    width: 75%;
+    border-radius: 8px;
+    transition: width 0.5s ease-in-out;
+    animation: xpPulse 2s infinite alternate;
+}
+
+@keyframes xpPulse {
+    0% { box-shadow: 0 0 5px rgba(255, 215, 0, 0.5); }
+    100% { box-shadow: 0 0 15px rgba(255, 215, 0, 0.8); }
+}
+
+.coins {
+    font-size: 1rem;
+    color: var(--royal-gold);
+    margin-top: 0;
+    text-shadow: 0 0 5px rgba(255, 215, 0, 0.5);
+}
+
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 2rem;
+}
+
+.dashboard-card {
+    background: var(--dark-card);
+    border-radius: 20px;
+    padding: 2rem;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+    transition: all 0.3s ease;
+    border: 2px solid rgba(255, 255, 255, 0.1);
+}
+
+.dashboard-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+    border-color: var(--royal-gold);
+}
+
+.dashboard-card h3 {
+    font-size: 1.8rem;
+    color: var(--royal-blue);
+    margin-bottom: 1.5rem;
+}
+
+.missions-card h4 {
+    font-size: 1.2rem;
+    color: var(--text-light);
+    margin-bottom: 0.5rem;
+}
+
+.missions-card p {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: var(--royal-gold);
+    margin-bottom: 1.5rem;
+}
+
+.mission-items {
+    display: flex;
+    justify-content: space-around;
+    gap: 1rem;
+    text-align: center;
+}
+
+.mission-item {
+    background: rgba(15, 23, 42, 0.7);
+    padding: 1rem;
+    border-radius: 15px;
+    width: 100%;
+}
+
+.mission-item i {
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+    color: var(--royal-gold);
+}
+
+.mission-item p {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    margin: 0;
+    font-weight: normal;
+}
+
+.badges-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 1rem;
+}
+
+.badge-item {
+    background: rgba(15, 23, 42, 0.7);
+    padding: 1rem;
+    border-radius: 15px;
+    text-align: center;
+}
+
+.badge-item i {
+    font-size: 2.5rem;
+    color: var(--royal-gold);
+    margin-bottom: 0.5rem;
+}
+
+.badge-item.not-earned i {
+    color: #555;
+}
+
+.badge-item h5 {
+    font-size: 1rem;
+    color: var(--text-light);
+    margin-bottom: 0.2rem;
+}
+
+.badge-item p {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.progress-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.progress-item {
+    display: flex;
+    flex-direction: column;
+}
+
+.progress-item-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+    font-size: 1rem;
+    color: var(--text-muted);
+}
+
+.progress-bar-container {
+    width: 100%;
+    height: 12px;
+    background-color: rgba(15, 23, 42, 0.7);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(to right, var(--royal-blue), var(--royal-purple));
+    border-radius: 12px;
+}
+
+.timetable-controls {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.timetable-controls select,
+.timetable-controls input {
+    padding: 0.5rem;
+    background: var(--dark-card);
+    color: var(--text-light);
+    border: 1px solid var(--royal-blue);
+    border-radius: 8px;
+}
+
+.timetable-controls select option {
+    color: var(--dark-bg);
+    background-color: var(--text-light);
+}
+
+.timetable-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1rem;
+}
+
+.timetable-day {
+    background: rgba(15, 23, 42, 0.7);
+    padding: 1rem;
+    border-radius: 15px;
+}
+
+.timetable-day h4 {
+    color: var(--royal-gold);
+    margin-bottom: 1rem;
+    border-bottom: 2px solid var(--royal-purple);
+    padding-bottom: 0.5rem;
+}
+
+.timetable-class {
+    background: #0f172a;
+    padding: 0.8rem;
+    border-radius: 10px;
+    margin-bottom: 0.5rem;
+    font-size: 0.9rem;
+}
+
+.timetable-class a {
+    color: var(--royal-cyan);
+    text-decoration: none;
+}
+
+/* Teacher Dashboard Styles */
+#teacher-dashboard {
+    display: none;
+}
+
+.teacher-dashboard-header {
+    text-align: center;
+    margin-bottom: 2rem;
+}
+
+.teacher-dashboard-header h1 {
+    font-size: 2.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.teacher-dashboard-header p {
+    font-size: 1.2rem;
+    color: var(--text-muted);
+}
+
+.teacher-dashboard-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2rem;
+}
+
+.teacher-dashboard-grid .dashboard-card {
+    grid-column: 1 / -1;
+}
+
+.stat-card {
+    background: rgba(15, 23, 42, 0.7);
+    padding: 1rem;
+    border-radius: 15px;
+    text-align: center;
+    margin-bottom: 1rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.stat-card:hover {
+    background: rgba(15, 23, 42, 1);
+    transform: translateY(-5px);
+}
+
+.stat-card h4 {
+    font-size: 1rem;
+    color: var(--text-muted);
+}
+
+.stat-card p {
+    font-size: 2rem;
+    font-weight: bold;
+    color: var(--royal-gold);
+}
+
+.manage-subject-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+}
+
+.subject-manage-btn {
+    background: rgba(15, 23, 42, 0.7);
+    padding: 1rem;
+    border-radius: 15px;
+    text-align: center;
+    border: none;
+    color: var(--text-light);
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.subject-manage-btn:hover {
+    background: var(--royal-blue);
+}
+
+.subject-manage-btn i {
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+    display: block;
+}
+
+.quiz-card {
+    background: linear-gradient(135deg, #2b3a54, #1e293b);
+    border-color: var(--royal-purple);
+    animation: quizBoxGlow 4s infinite alternate;
+}
+
+@keyframes quizBoxGlow {
+    from { box-shadow: 0 0 20px rgba(120, 81, 169, 0.3); }
+    to { box-shadow: 0 0 40px rgba(120, 81, 169, 0.6); }
+}
+
+.student-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 1rem;
+}
+
+.student-table tbody tr {
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.student-table tbody tr:hover {
+    background-color: rgba(65, 105, 225, 0.2);
+}
+
+.student-table thead,
+.student-table tbody tr {
+    display: table;
+    width: 100%;
+    table-layout: fixed;
+}
+
+.student-table-scrollable {
+    max-height: 400px;
+    overflow-y: auto;
+    display: block;
+}
+
+.student-table th,
+.student-table td {
+    padding: 1rem;
+    text-align: left;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.student-table th {
+    color: var(--royal-gold);
+}
