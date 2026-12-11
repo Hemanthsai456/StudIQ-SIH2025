@@ -2,6 +2,8 @@
 
 Welcome to the **StudIQ** frontend repository — a royal-themed gamified learning platform for students and teachers (Smart India Hackathon 2025).
 
+**Live Demo** [https://hemanthsai456.github.io/StudIQ-SIH2025](https://hemanthsai456.github.io/StudIQ-SIH2025)
+
 ---
 
 ## 🔹 Project Structure
